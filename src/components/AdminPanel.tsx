@@ -40,7 +40,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   // Google Search Console & SEO State
   const [verificationCode, setVerificationCode] = useState(
-    seoSettings?.googleSiteVerification || ''
+    seoSettings?.googleSiteVerification || 'ZUUd5e-XCyNfSoGddmdyZ2jhKIJxr1fKt9aVWX_qN9k'
   );
   const [liveDomain, setLiveDomain] = useState(
     seoSettings?.canonicalDomain ||
