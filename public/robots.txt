@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Allow: /quote/
+Disallow: /dashboard
+Disallow: /admin
+
+Sitemap: https://quotesnap.app/sitemap.xml

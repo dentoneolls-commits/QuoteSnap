@@ -1,0 +1,91 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'dentoneolls@gmail.com' ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+      );
+    }
+
+    // Users collection
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId)
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.subscription_status == 'trial';
+      allow update: if isAdmin() || (
+        isOwner(userId)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['primaryCurrency', 'businessName', 'subscription_status'])
+        && request.resource.data.subscription_status != 'active'
+      );
+      allow delete: if false;
+    }
+
+    // Quote Calculators: owners manage their own, published calculators are publicly readable for /quote/[slug]
+    match /calculators/{calcId} {
+      allow get, list: if (resource.data.isPublished == true) || isOwner(resource.data.uid) || isAdmin();
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.slug is string
+        && request.resource.data.slug.size() <= 120;
+      allow update, delete: if isOwner(resource.data.uid) || isAdmin();
+    }
+
+    // Quotes: public visitors can create quotes on published calculators; owners read/update their own
+    match /quotes/{quoteId} {
+      allow get, list: if isOwner(resource.data.uid) || isAdmin();
+      allow create: if request.resource.data.uid is string
+        && request.resource.data.clientName is string
+        && request.resource.data.clientName.size() <= 160
+        && request.resource.data.clientEmail is string
+        && request.resource.data.clientEmail.size() <= 200;
+      allow update: if isOwner(resource.data.uid) || isAdmin();
+      allow delete: if isOwner(resource.data.uid) || isAdmin();
+    }
+
+    // Leads: scoped by uid
+    match /leads/{leadId} {
+      allow get, list: if isOwner(resource.data.uid) || isAdmin();
+      allow create: if request.resource.data.uid is string
+        && request.resource.data.clientName is string
+        && request.resource.data.clientName.size() <= 160;
+      allow update, delete: if isOwner(resource.data.uid) || isAdmin();
+    }
+
+    // M-Pesa Payments: users create their own pending submissions & read own; admins read & approve all
+    match /payments/{paymentId} {
+      allow get, list: if isOwner(resource.data.uid) || isAdmin();
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.mpesaCode is string
+        && request.resource.data.mpesaCode.size() >= 6
+        && request.resource.data.mpesaCode.size() <= 24;
+      allow update: if isAdmin();
+      allow delete: if false;
+    }
+
+    // SEO Settings: publicly readable on boot for meta tag injection, admin writable
+    match /settings/seo {
+      allow get: if true;
+      allow write: if isAdmin();
+    }
+  }
+}

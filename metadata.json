@@ -1,0 +1,6 @@
+{
+  "name": "QuoteSnap",
+  "description": "Automated Proposal & Instant Quote Engine for contractors, agencies, freelancers, and event planners with Worldwide Currency Conversion and M-Pesa billing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,117 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered QuoteSnap business owner profile and trial/subscription state",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "businessName": { "type": "string", "maxLength": 160 },
+        "primaryCurrency": { "type": "string", "maxLength": 8 },
+        "trial_starts_at": { "type": "string", "format": "date-time" },
+        "trial_ends_at": { "type": "string", "format": "date-time" },
+        "subscription_status": { "type": "string", "enum": ["trial", "pending", "active"] },
+        "subscription_expires_at": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "admin"] }
+      },
+      "required": ["uid", "email", "trial_starts_at", "trial_ends_at", "subscription_status", "role"]
+    },
+    "QuoteCalculator": {
+      "title": "QuoteCalculator",
+      "description": "Customizable service quote calculator with branding, currency settings, and interactive pricing questions",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "slug": { "type": "string", "maxLength": 120 },
+        "title": { "type": "string", "maxLength": 200 },
+        "businessName": { "type": "string", "maxLength": 160 },
+        "baseCurrency": { "type": "string", "maxLength": 8 },
+        "allowCurrencyToggle": { "type": "boolean" },
+        "depositPercentage": { "type": "number" },
+        "isPublished": { "type": "boolean" }
+      },
+      "required": ["uid", "slug", "title", "businessName", "baseCurrency", "depositPercentage"]
+    },
+    "QuoteRecord": {
+      "title": "QuoteRecord",
+      "description": "Generated and digitally signed client quote with currency conversion snapshot",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "calculatorId": { "type": "string", "maxLength": 128 },
+        "clientName": { "type": "string", "maxLength": 160 },
+        "clientEmail": { "type": "string", "maxLength": 200 },
+        "baseTotal": { "type": "number" },
+        "clientCurrency": { "type": "string", "maxLength": 8 },
+        "convertedTotal": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "accepted"] },
+        "depositStatus": { "type": "string", "enum": ["unpaid", "pending_verification", "paid"] }
+      },
+      "required": ["uid", "calculatorId", "clientName", "clientEmail", "baseTotal", "clientCurrency", "status"]
+    },
+    "LeadRecord": {
+      "title": "LeadRecord",
+      "description": "Pipeline lead record scoped by owner uid",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "quoteId": { "type": "string", "maxLength": 128 },
+        "clientName": { "type": "string", "maxLength": 160 },
+        "clientEmail": { "type": "string", "maxLength": 200 }
+      },
+      "required": ["uid", "quoteId", "clientName", "clientEmail"]
+    },
+    "PaymentRecord": {
+      "title": "PaymentRecord",
+      "description": "M-Pesa Pochi la Biashara subscription verification submission",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "userEmail": { "type": "string", "maxLength": 200 },
+        "appName": { "type": "string", "maxLength": 40 },
+        "mpesaCode": { "type": "string", "maxLength": 24 },
+        "senderPhone": { "type": "string", "maxLength": 32 },
+        "amountKES": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] }
+      },
+      "required": ["uid", "userEmail", "appName", "mpesaCode", "senderPhone", "amountKES", "status"]
+    },
+    "SeoSettings": {
+      "title": "SeoSettings",
+      "description": "Google Search Console verification and canonical domain settings",
+      "type": "object",
+      "properties": {
+        "googleSiteVerification": { "type": "string", "maxLength": 200 },
+        "canonicalDomain": { "type": "string", "maxLength": 250 }
+      },
+      "required": ["googleSiteVerification", "canonicalDomain"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Business owner accounts, trial windows, subscription state, and role"
+    },
+    "/calculators/{calcId}": {
+      "schema": { "$ref": "#/entities/QuoteCalculator" },
+      "description": "Owner quote calculators with public read when published"
+    },
+    "/quotes/{quoteId}": {
+      "schema": { "$ref": "#/entities/QuoteRecord" },
+      "description": "Client-generated and signed proposals scoped by owner uid"
+    },
+    "/leads/{leadId}": {
+      "schema": { "$ref": "#/entities/LeadRecord" },
+      "description": "Client leads derived from quote submissions scoped by owner uid"
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PaymentRecord" },
+      "description": "M-Pesa Pochi la Biashara billing verifications"
+    },
+    "/settings/seo": {
+      "schema": { "$ref": "#/entities/SeoSettings" },
+      "description": "Global Google Search Console verification metadata"
+    }
+  }
+}
